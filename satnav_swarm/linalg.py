@@ -71,3 +71,49 @@ def inverse_trace(a: List[List[float]]) -> float:
         e[i] = 1.0
         total += solve(a, e)[i]
     return total
+
+
+# --- Small dense matrix helpers (used by the tracking filter; at most 6x6). ---
+
+Matrix = List[List[float]]
+
+
+def identity(n: int) -> Matrix:
+    return [[1.0 if i == j else 0.0 for j in range(n)] for i in range(n)]
+
+
+def transpose(a: Matrix) -> Matrix:
+    return [list(col) for col in zip(*a)]
+
+
+def matmul(a: Matrix, b: Matrix) -> Matrix:
+    bt = transpose(b)
+    return [[sum(x * y for x, y in zip(row, col)) for col in bt] for row in a]
+
+
+def matvec(a: Matrix, v: Sequence[float]) -> List[float]:
+    return [sum(x * y for x, y in zip(row, v)) for row in a]
+
+
+def mat_add(a: Matrix, b: Matrix) -> Matrix:
+    return [[x + y for x, y in zip(ra, rb)] for ra, rb in zip(a, b)]
+
+
+def mat_sub(a: Matrix, b: Matrix) -> Matrix:
+    return [[x - y for x, y in zip(ra, rb)] for ra, rb in zip(a, b)]
+
+
+def inverse(a: Matrix) -> Matrix:
+    """Inverse by solving one column at a time (fine for 3x3 to 6x6)."""
+    n = len(a)
+    cols = []
+    for i in range(n):
+        e = [0.0] * n
+        e[i] = 1.0
+        cols.append(solve(a, e))
+    return transpose(cols)
+
+
+def symmetrize(a: Matrix) -> Matrix:
+    n = len(a)
+    return [[0.5 * (a[i][j] + a[j][i]) for j in range(n)] for i in range(n)]

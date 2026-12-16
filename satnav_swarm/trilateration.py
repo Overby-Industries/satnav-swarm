@@ -10,9 +10,9 @@ is mathematically valid but geometrically poor.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional, Sequence
+from typing import List, Optional, Sequence
 
-from .linalg import SingularMatrixError, Vec3, inverse_trace, norm, solve, sub
+from .linalg import SingularMatrixError, Vec3, inverse, inverse_trace, norm, solve, sub
 
 
 class NavError(ValueError):
@@ -97,3 +97,34 @@ def solve_position(
         raise NavError("anchor geometry is degenerate (collinear or coplanar)") from exc
 
     return Fix((p[0], p[1], p[2]), (sq / n) ** 0.5, gdop, iterations, converged)
+
+
+def position_covariance(
+    anchors: Sequence[Vec3],
+    position: Vec3,
+    range_sigma_km: float,
+) -> List[List[float]]:
+    """3x3 covariance (km^2) of a ranging fix at `position`.
+
+    sigma^2 * (H^T H)^-1, where H holds the unit line-of-sight vectors from
+    each anchor. Its trace is (sigma * GDOP)^2, so this is the full-matrix
+    form of the GDOP figure a `Fix` already reports: the tracking filter
+    uses it to weight a fix by how good its geometry was, direction by
+    direction, rather than trusting every fix equally.
+    """
+    if range_sigma_km <= 0:
+        raise NavError("range sigma must be positive")
+    h = []
+    for a in anchors:
+        d = sub(position, a)
+        dist = norm(d)
+        if dist < 1e-12:
+            raise NavError("position coincides with an anchor")
+        h.append([d[0] / dist, d[1] / dist, d[2] / dist])
+    hth = [[sum(row[i] * row[j] for row in h) for j in range(3)] for i in range(3)]
+    try:
+        inv = inverse(hth)
+    except SingularMatrixError as exc:
+        raise NavError("anchor geometry is degenerate (collinear or coplanar)") from exc
+    s2 = range_sigma_km ** 2
+    return [[s2 * x for x in row] for row in inv]
