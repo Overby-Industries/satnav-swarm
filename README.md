@@ -16,9 +16,16 @@ no dependencies:
   `tier1` (far enough out to deliberate).
 - **`light_delay`** -- can a request/response over this link close a loop?
 - **`otf1`** -- converts an Earth-centred state into an OTF-1 `location`.
+- **`tracking.TrackFilter`** -- constant-velocity Kalman filter per node.
+  Fuses position fixes (weighted by their geometry via
+  `trilateration.position_covariance`) and single ranges, so a node keeps
+  tracking with fewer than four anchors in view. Estimates velocity, which
+  `screen_conjunctions` needs and ranging alone never measures. Every
+  measurement passes a chi-square innovation gate; a bad range or a
+  wrong-node fix is rejected and reported instead of absorbed.
 
-Not built: star-tracker/optical-landmark navigation, filtering over time,
-and any OTF-1 representation of relative (formation) state -- OTF-1
+Not built: star-tracker/optical-landmark navigation, and any OTF-1
+representation of relative (formation) state -- OTF-1
 `location` has only altitude/inclination/zone. Still the open trade study
 in [`docs/approach-draft.md`](docs/approach-draft.md).
 
